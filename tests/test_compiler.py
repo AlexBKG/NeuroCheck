@@ -1,6 +1,8 @@
 """Pruebas de las fases principales del compilador NeuroLang."""
 from pathlib import Path
 
+import pytest
+
 from neurocheck.compiler import compile_source
 
 EX = Path(__file__).resolve().parents[1] / "examples"
@@ -25,6 +27,25 @@ def test_lexer_reconoce_tokens():
     assert all(t["linea"] >= 1 for t in result.tokens)
 
 
+@pytest.mark.parametrize(("source", "word", "column"), [
+    ("redDemo { entrada 2; }", "redDemo", 1),
+    ("red R { entrada2; }", "entrada2", 9),
+    ("red R { entrada 2; capasalida: densa(1, pesos=[2,1]); }", "capasalida", 20),
+])
+def test_palabras_pegadas_llegan_enteras_al_parser(source, word, column):
+    result = compile_source(source)
+    assert [(d.code, d.line, d.column) for d in result.diagnostics] == [("E002", 1, column)]
+    assert {"tipo": "NAME", "valor": word, "linea": 1, "columna": column} in result.tokens
+    assert result.tokens[-1]["valor"] == "}"
+
+
+def test_palabras_del_lenguaje_y_prefijos_en_posicion_de_nombre():
+    result = compile_source("red red { entrada 2; capa pesos: densa(2,pesos=[2,2]); capa entrada2: densa(1,pesos=[2,1]); }")
+    assert result.ok
+    assert result.model.name == "red"
+    assert [layer.name for layer in result.model.layers] == ["pesos", "entrada2"]
+
+
 def test_arbol_y_ast():
     result = compile_source("red A { entrada 2; capa sal: densa(1, pesos=[2,1]); }")
     assert result.parse_tree.startswith("start")
@@ -39,7 +60,9 @@ def test_tabla_de_simbolos():
 
 
 def test_error_lexico():
-    assert "E001" in codes((EX / "error_lexico.neuro").read_text(encoding="utf-8"))
+    result = compile_source((EX / "error_lexico.neuro").read_text(encoding="utf-8"))
+    assert [(d.code, d.line, d.column) for d in result.diagnostics] == [("E001", 3, 10)]
+    assert result.tokens[-1]["valor"] == "capa"
 
 
 def test_error_sintaxis():
@@ -63,6 +86,19 @@ def test_entrada_duplicada():
 
 def test_falta_entrada():
     assert "E101" in codes("red A { capa sal: densa(2, pesos=[3,2]); }")
+
+
+def test_sin_entrada_se_validan_las_dimensiones_conocidas():
+    result = compile_source("""red A {
+        capa a: densa(4, pesos=[3,4]);
+        capa b: densa(2, pesos=[5,2]);
+        capa c: densa(1, pesos=[2,1]);
+    }""")
+    assert result.model is None
+    assert [(d.code, d.line) for d in result.diagnostics] == [("E101", 0), ("E201", 3)]
+    assert "[4,2]" in result.diagnostics[1].suggestion
+    assert [row["entradas"] for row in result.symbols] == ["?", 4, 2]
+    assert [row["pesos esperados"] for row in result.symbols] == ["?", "[4,2]", "[2,1]"]
 
 
 def test_falta_capa():

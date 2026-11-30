@@ -71,11 +71,11 @@ def network_svg(model: Model, theme: str = "light") -> tuple[str, str]:
             points.append([])
             definitions.append(
                 f'<text x="{x:.1f}" y="77" text-anchor="middle" '
-                f'fill="{palette['muted']}" font-size="15" font-weight="600">Capas</text>'
+                f'fill="{palette["muted"]}" font-size="15" font-weight="600">Capas</text>'
                 f'<text x="{x:.1f}" y="101" text-anchor="middle" '
-                f'fill="{palette['faint']}" font-size="13">intermedias</text>'
+                f'fill="{palette["faint"]}" font-size="13">intermedias</text>'
             )
-            nodes.append(f'<text x="{x:.1f}" y="255" text-anchor="middle" font-size="36" fill="{palette['faint']}">···</text>')
+            nodes.append(f'<text x="{x:.1f}" y="255" text-anchor="middle" font-size="36" fill="{palette["faint"]}">···</text>')
             continue
 
         size = full_sizes[index]
@@ -83,9 +83,9 @@ def network_svg(model: Model, theme: str = "light") -> tuple[str, str]:
         display = _short_label(name)
         definitions.extend([
             f'<text x="{x:.1f}" y="77" text-anchor="middle" '
-            f'font-size="16" font-weight="650" fill="{palette['title']}">{escape(display)}</text>',
+            f'font-size="16" font-weight="650" fill="{palette["title"]}">{escape(display)}</text>',
             f'<text x="{x:.1f}" y="101" text-anchor="middle" '
-            f'font-size="13" fill="{palette['muted']}">{size} {"neurona" if size == 1 else "neuronas"}</text>',
+            f'font-size="13" fill="{palette["muted"]}">{size} {"neurona" if size == 1 else "neuronas"}</text>',
         ])
         n_displayed = min(size, MAX_VISIBLE_NEURONS)
         has_hidden_neurons |= size > MAX_VISIBLE_NEURONS
@@ -105,7 +105,7 @@ def network_svg(model: Model, theme: str = "light") -> tuple[str, str]:
         if size > MAX_VISIBLE_NEURONS:
             footer.append(
                 f'<text x="{x:.1f}" y="369" text-anchor="middle" '
-                f'fill="{palette['muted']}" font-size="12">+{size - MAX_VISIBLE_NEURONS} sin dibujar</text>'
+                f'fill="{palette["muted"]}" font-size="12">+{size - MAX_VISIBLE_NEURONS} sin dibujar</text>'
             )
 
     # Conectar solo columnas consecutivas que realmente aparecen una junto a la otra.
@@ -117,7 +117,7 @@ def network_svg(model: Model, theme: str = "light") -> tuple[str, str]:
                 edges.append(
                     f'<line x1="{x1 + 15:.1f}" y1="{y1:.1f}" '
                     f'x2="{x2 - 15:.1f}" y2="{y2:.1f}" '
-                    f'stroke="{palette['line']}" stroke-opacity=".70" stroke-width="1.3" />'
+                    f'stroke="{palette["line"]}" stroke-opacity=".70" stroke-width="1.3" />'
                 )
 
     defs = (f'<defs><linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">'

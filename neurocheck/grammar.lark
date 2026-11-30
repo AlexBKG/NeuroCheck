@@ -1,8 +1,10 @@
 // NeuroLang: lenguaje minimo para describir capas densas.
 // Estructura: red -> entrada y una o mas capas (verificadas semanticamente).
-start: "red" NAME "{" statement* "}"
+start: "red" name "{" statement* "}"
 ?statement: "entrada" INT ";" -> input_statement
-          | "capa" NAME ":" "densa" "(" INT "," "pesos" "=" "[" INT "," INT "]" ")" ";" -> layer_statement
+          | "capa" name ":" "densa" "(" INT "," "pesos" "=" "[" INT "," INT "]" ")" ";" -> layer_statement
+// Cada palabra se lee completa. En posición de nombre también se admiten las palabras del lenguaje.
+!?name: NAME | "red" | "entrada" | "capa" | "densa" | "pesos"
 NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
 %import common.INT
 %import common.WS

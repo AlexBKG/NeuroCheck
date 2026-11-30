@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Sin publicar
+
+- Se corrigieron el descubrimiento del paquete para la instalación editable y las cadenas del visualizador SVG que impedían arrancar la web con Python 3.10 y 3.11.
+- El parser recibe los tokens de la tabla léxica. Los identificadores con prefijo de palabra clave se reconocen completos y los tokens anteriores a un error léxico siguen disponibles.
+- La tabla de símbolos y los diagnósticos de pesos aprovechan las dimensiones conocidas de las capas posteriores cuando falta la entrada.
+- El editor da prioridad a la selección o edición más reciente cuando las respuestas de ejemplos llegan fuera de orden.
+- El editor muestra sus atajos de teclado. `Esc` lleva el foco a la descarga y `Mayús+Tab` permite retroceder.
+- Se incorporaron pruebas de regresión del lenguaje y pruebas del editor en navegador para ambos temas.
+
 ## v1.2.0 — 11 de noviembre de 2026
 
 ### Interfaz

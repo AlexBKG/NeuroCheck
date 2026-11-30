@@ -47,9 +47,13 @@ red MiRed {
 
 Se usa la convención **`pesos=[entradas,neuronas]`**. La capa de salida recibe cuatro valores de la capa anterior y tiene dos neuronas, por lo que necesita una matriz de `4 × 2`. Si se declara `pesos=[5,2]`, el analizador genera un diagnóstico **E201** con la sugerencia `pesos=[4,2]`.
 
+Las palabras se leen completas. Escribe `red MiRed` y `entrada 3` con separación. Por ejemplo, `entrada3` es un identificador válido como nombre de capa. Los nombres de red o de capa también pueden coincidir con palabras del lenguaje. La tabla muestra los tokens que recibe el parser y conserva los anteriores a un carácter inválido.
+
+Si falta la declaración de entrada, el compilador informa **E101**. A partir de la segunda capa puede calcular las dimensiones esperadas con las neuronas de la capa anterior y señalar también **E201** cuando corresponda.
+
 ## ¿Qué muestra la aplicación?
 
-- **Editor:** se puede escribir y descargar un archivo `.neuro`; los diagnósticos se actualizan automáticamente.
+- El **editor** analiza el texto automáticamente y permite descargarlo como archivo `.neuro`. `Tab` inserta cuatro espacios, `Mayús+Tab` vuelve al control anterior y `Esc` lleva el foco al botón de descarga.
 - **Resumen:** número de tokens, errores y capas detectadas.
 - **Fases del compilador:** tokens, árbol sintáctico, AST y tabla de símbolos.
 - **Arquitectura neuronal:** diagrama de neuronas y conexiones generado desde el modelo validado. Tiene variantes de color para tema claro y oscuro.
@@ -73,7 +77,15 @@ Los programas de ejemplo con errores terminan con código de salida 1 como parte
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-En esta revisión **30 pruebas automatizadas** pasaron: 18 del compilador, 6 del visualizador y 6 del servidor/interfaz. También se revisó la presentación visual en Chromium con la página cargada localmente y respuestas de ejemplo equivalentes a las de la API; el servidor y los endpoints se probaron por separado. La ejecución en tu computadora sigue siendo la comprobación final antes de publicar la versión.
+Con las dependencias de `requirements.txt`, pytest ejecuta las pruebas del compilador, el visualizador y el servidor. Para incluir las pruebas del editor en un navegador real, instala el proyecto en modo editable con los extras de pruebas y descarga Chromium.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[test,browser]"
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Las pruebas del editor verifican los cambios de tema, la navegación por teclado y las cargas de ejemplos que terminan fuera de orden. En Windows con Microsoft Edge instalado también puedes ejecutar la suite con `python -m pytest --browser-channel msedge` desde el entorno virtual. GitHub Actions ejecuta la suite con Chromium en Python 3.10 y 3.12.
 
 ## Estructura
 
@@ -137,6 +149,7 @@ Usa un mensaje que refleje los cambios reales y etiqueta la versión únicamente
 ## Créditos y referencias
 
 - Motor léxico y sintáctico: [Lark](https://lark-parser.readthedocs.io/).
+- Las pruebas de interacción usan [Playwright para Python](https://playwright.dev/python/).
 - Diagrama: SVG generado localmente por código Python propio.
 - Imagen de fondo: **Alina Grubnyak**, fotografía compartida por el usuario, archivo de origen `alina-grubnyak-ZiQkhI7417A-unsplash.jpg` (Unsplash). Verifica las condiciones de uso aplicables al publicarla.
 - Documentación académica y otros recursos: consulta `docs/`.

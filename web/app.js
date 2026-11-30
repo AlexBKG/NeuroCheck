@@ -12,7 +12,8 @@ const diagramContainer = $('#diagram-container');
 
 let currentResult = null;
 let currentPhase = 'tokens';
-let compilationEpoch = 0;
+let editorRevision = 0;
+let loadingExample = false;
 let typingTimer;
 
 function escapeHtml(value) {
@@ -84,7 +85,9 @@ function renderFailure(message) {
 }
 
 async function compileNow() {
-  const epoch = ++compilationEpoch;
+  if (loadingExample) return;
+  clearTimeout(typingTimer);
+  const revision = ++editorRevision;
   showBusy();
   try {
     const response = await fetch('/api/compile', {
@@ -94,15 +97,17 @@ async function compileNow() {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Solicitud inválida');
-    if (epoch !== compilationEpoch) return;
+    if (revision !== editorRevision) return;
     renderResult(data);
   } catch (error) {
-    if (epoch !== compilationEpoch) return;
+    if (revision !== editorRevision) return;
     renderFailure(`Comprueba que el servidor esté activo. Detalle: ${error.message}`);
   }
 }
 
 function scheduleCompile() {
+  ++editorRevision;
+  loadingExample = false;
   clearTimeout(typingTimer);
   typingTimer = setTimeout(compileNow, 240);
 }
@@ -159,10 +164,24 @@ function renderArchitecture() {
 }
 
 async function loadExample(name) {
-  const response = await fetch('/api/example?name=' + encodeURIComponent(name));
-  if (!response.ok) throw new Error('No se pudo cargar el ejemplo.');
-  const data = await response.json();
-  editor.value = data.source;
+  const revision = ++editorRevision;
+  clearTimeout(typingTimer);
+  loadingExample = true;
+  showBusy();
+  try {
+    const response = await fetch('/api/example?name=' + encodeURIComponent(name));
+    if (!response.ok) throw new Error('No se pudo cargar el ejemplo.');
+    const data = await response.json();
+    if (revision !== editorRevision) return;
+    editor.value = data.source;
+  } catch (error) {
+    if (revision === editorRevision) {
+      loadingExample = false;
+      renderFailure(error.message);
+    }
+    return;
+  }
+  loadingExample = false;
   await compileNow();
 }
 
@@ -179,6 +198,7 @@ function downloadEditor() {
 }
 
 async function initialize() {
+  const initialRevision = editorRevision;
   const saved = (() => { try { return localStorage.getItem('neurocheck-theme'); } catch (_) { return null; } })();
   document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
   lightButton.setAttribute('aria-pressed', String(saved !== 'dark'));
@@ -189,29 +209,28 @@ async function initialize() {
     if (!response.ok) throw new Error('No se encontró la lista de ejemplos.');
     const {examples} = await response.json();
     exampleSelect.innerHTML = examples.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
-    await loadExample(examples[0]);
+    if (initialRevision === editorRevision) await loadExample(examples[0]);
   } catch (error) {
-    renderFailure(error.message);
+    if (initialRevision === editorRevision) renderFailure(error.message);
   }
 }
 
 editor.addEventListener('input', scheduleCompile);
 editor.addEventListener('keydown', event => {
-  if (event.key === 'Tab') {
+  if (event.isComposing) return;
+  if (event.key === 'Escape') {
+    $('#download-btn').focus();
+  } else if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
     event.preventDefault();
     const start = editor.selectionStart;
     editor.setRangeText('    ', start, editor.selectionEnd, 'end');
     scheduleCompile();
-  }
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+  } else if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
     event.preventDefault();
-    clearTimeout(typingTimer);
     compileNow();
   }
 });
-exampleSelect.addEventListener('change', async event => {
-  try { await loadExample(event.target.value); } catch (error) { renderFailure(error.message); }
-});
+exampleSelect.addEventListener('change', event => loadExample(event.target.value));
 $('#download-btn').addEventListener('click', downloadEditor);
 lightButton.addEventListener('click', () => setTheme('light'));
 darkButton.addEventListener('click', () => setTheme('dark'));
