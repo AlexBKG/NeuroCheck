@@ -1,23 +1,22 @@
 # NeuroCheck
 
-**Compilador educativo de un lenguaje para describir redes neuronales densas.**  
-**Versión:** 1.2.0 · **Tecnologías:** Python, Lark, HTML, CSS y JavaScript.
+Compilador educativo de NeuroLang para describir redes neuronales densas. Proyecto individual de Compiladores de la Universidad Nacional de Colombia, semestre 2026-2. **NeuroCheck v1.3.0** valida las dimensiones, permite recorrer el análisis y traduce una red válida a Python para PyTorch.
 
-NeuroCheck es un proyecto académico de Compiladores (2026-2). Analiza programas escritos en **NeuroLang**, identifica errores léxicos y sintácticos, construye un árbol de análisis y un AST, y verifica que las matrices de pesos tengan dimensiones compatibles con las capas declaradas.
-
-No ejecuta redes neuronales, no entrena modelos, no calcula gradientes y no utiliza un servicio de IA externo. El tema de inteligencia artificial es el **campo de aplicación del lenguaje**, no el mecanismo de detección de errores.
-
-## Vista previa
-
-| Claro | Oscuro |
+| Tema claro | Tema oscuro |
 |---|---|
-| ![NeuroCheck - interfaz clara](assets/preview-claro.jpg) | ![NeuroCheck - interfaz oscura](assets/preview-oscuro.jpg) |
+| ![Editor de NeuroLang en tema claro](assets/preview-claro.jpg) | ![Editor de NeuroLang en tema oscuro](assets/preview-oscuro.jpg) |
 
-La barra lateral ocupa toda la altura disponible en escritorio. El fondo utiliza la fotografía incluida en `assets/` y su versión invertida en el tema oscuro. Los controles de sol y luna permiten cambiar entre temas; la selección se conserva en el navegador.
+## Ejecutar en Windows
 
-## Instalación en Windows / VS Code
+Desde la carpeta que contiene `app.py`, inicia el servidor con el entorno del proyecto.
 
-Necesitas **Python 3.10 o superior**. Abre esta carpeta (la que contiene `app.py`) en VS Code y ejecuta:
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Abre [NeuroCheck en el navegador](http://127.0.0.1:8501). Para detener el servidor usa `Ctrl+C`. Si el puerto está ocupado puedes elegir otro con `--port 8502`.
+
+Para una instalación nueva se requiere Python 3.10 o posterior. Puedes usar `INICIAR_WINDOWS.bat` o ejecutar estos comandos.
 
 ```powershell
 py -3 -m venv .venv
@@ -25,59 +24,64 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-Visita **http://127.0.0.1:8501**. Para detener el programa, presiona `Ctrl + C` en la terminal.
+## Recorrido para la sustentación
 
-También puedes hacer doble clic en `INICIAR_WINDOWS.bat` para instalar las dependencias y ejecutar el proyecto. Si el puerto 8501 está ocupado por una instancia antigua de Streamlit, detén ese proceso o ejecuta:
+1. Elige **Dimensiones inferidas** en la barra lateral. La entrada tiene tres valores, la capa oculta tiene cuatro neuronas y la salida tiene dos.
+2. Abre **Pasos del parser**. Avanza desde `red` hasta el marcador de fin de archivo `$END`. Cambia al ejemplo **Error de sintaxis** para ver el rechazo de `capa` cuando se esperaba el punto y coma de la instrucción anterior.
+3. En **Árbol sintáctico** o **AST**, selecciona un identificador para ver su posición y señalar su línea en el editor. Los desplegables conservan el árbol en texto y el AST en JSON. **Gramática de NeuroLang** muestra el mismo archivo que carga Lark.
+4. Vuelve a **Dimensiones inferidas**. En **Tabla de símbolos** verás los pesos esperados `[3,4]` y `[4,2]`. En **Código Python** puedes ver, copiar y descargar `modelo.py`.
+5. Elige **Error de pesos**. Selecciona **E201** para ir a la línea incorrecta. **Corregir pesos** modifica únicamente los literales discrepantes y vuelve a analizar el texto.
 
-```powershell
-.\.venv\Scripts\python.exe app.py --port 8502
-```
+La compilación se actualiza al editar. `Tab` inserta cuatro espacios, `Mayús+Tab` retrocede al control anterior, `Esc` lleva el foco a la descarga del fuente y `Ctrl+Intro` recompila. La pestaña **Arquitectura neuronal** muestra el modelo validado. Los controles de sol y luna conservan el tema elegido en el navegador.
 
-**Importante:** desde v1.2.0 la interfaz **ya no utiliza Streamlit**. El servidor es Python estándar (`http.server`) y el frontend se implementó con HTML, CSS y JavaScript. Esta decisión evita los estilos internos de Streamlit que causaban problemas de contraste, espaciado y barra lateral en versiones anteriores.
-
-## Ejemplo del lenguaje
+## NeuroLang y Python generado
 
 ```text
 red MiRed {
     entrada 3;
     capa oculta: densa(4, pesos=[3,4]);
-    capa salida: densa(2, pesos=[4,2]);
+    capa salida: densa(2);
 }
 ```
 
-Se usa la convención **`pesos=[entradas,neuronas]`**. La capa de salida recibe cuatro valores de la capa anterior y tiene dos neuronas, por lo que necesita una matriz de `4 × 2`. Si se declara `pesos=[5,2]`, el analizador genera un diagnóstico **E201** con la sugerencia `pesos=[4,2]`.
+NeuroLang usa `pesos=[entradas,neuronas]`. En el ejemplo se declaran los pesos de la capa oculta. Al omitir los de salida, el compilador toma las cuatro neuronas anteriores y las dos actuales para inferir `[4,2]`. Declarar otra forma produce **E201**.
 
-Las palabras se leen completas. Escribe `red MiRed` y `entrada 3` con separación. Por ejemplo, `entrada3` es un identificador válido como nombre de capa. Los nombres de red o de capa también pueden coincidir con palabras del lenguaje. La tabla muestra los tokens que recibe el parser y conserva los anteriores a un carácter inválido.
+```python
+import torch.nn as nn
 
-Si falta la declaración de entrada, el compilador informa **E101**. A partir de la segunda capa puede calcular las dimensiones esperadas con las neuronas de la capa anterior y señalar también **E201** cuando corresponda.
-
-## ¿Qué muestra la aplicación?
-
-- El **editor** analiza el texto automáticamente y permite descargarlo como archivo `.neuro`. `Tab` inserta cuatro espacios, `Mayús+Tab` vuelve al control anterior y `Esc` lleva el foco al botón de descarga.
-- **Resumen:** número de tokens, errores y capas detectadas.
-- **Fases del compilador:** tokens, árbol sintáctico, AST y tabla de símbolos.
-- **Arquitectura neuronal:** diagrama de neuronas y conexiones generado desde el modelo validado. Tiene variantes de color para tema claro y oscuro.
-- **Ejemplos:** seis programas listos para demostrar casos válidos y errores.
-
-## Ejecutar el compilador por consola
-
-```powershell
-.\.venv\Scripts\python.exe -m neurocheck.cli examples/red_correcta.neuro
-.\.venv\Scripts\python.exe -m neurocheck.cli examples/error_dimensiones.neuro
-.\.venv\Scripts\python.exe -m neurocheck.cli examples/error_sintaxis.neuro --tokens
-.\.venv\Scripts\python.exe -m neurocheck.cli examples/red_correcta.neuro --arbol
-.\.venv\Scripts\python.exe -m neurocheck.cli examples/red_correcta.neuro --json
+MiRed = nn.Sequential(
+    nn.Linear(3, 4, bias=False),
+    nn.Linear(4, 2, bias=False),
+)
 ```
 
-Los programas de ejemplo con errores terminan con código de salida 1 como parte del comportamiento esperado.
+PyTorch calcula la transformación lineal como `x · Wᵀ`. Almacena una fila de pesos por neurona de salida, por lo que el segundo `Linear` guarda un peso de forma `(2, 4)`. Solo necesitas instalar PyTorch para ejecutar el archivo generado. Un nombre de red como `class` se emite como `class_` para formar un identificador Python válido. [Referencia de torch.nn.Linear](https://docs.pytorch.org/docs/stable/generated/torch.nn.Linear.html)
 
-## Pruebas
+## Del código fuente al código generado
+
+| Fase y archivo | Qué hace con la entrada | Resultado visible |
+|---|---|---|
+| Léxico · `grammar.lark`, `compiler.py` | Lark lee el texto y reconoce palabras, nombres, enteros y signos. Omite espacios y comentarios desde `#`. | Tokens con valor, tipo, línea y columna. Un carácter inválido produce E001 y conserva los tokens anteriores. |
+| Sintáctico · `compiler.py` | El parser LALR recibe esos mismos tokens. Se consultan los terminales admitidos antes de entregar cada token y el fin de archivo. | Traza hasta la aceptación o el primer rechazo (E002) y árbol de Lark si la estructura es válida. Algunas reglas y signos se omiten en ese árbol. |
+| AST · `compiler.py`, `syntax_views.py` | Un `Transformer` extrae la red, la entrada y las capas, y conserva la ubicación de sus campos. | Árbol abstracto seleccionable y JSON de las declaraciones. |
+| Semántico · `compiler.py` | Comprueba entrada única, presencia de capas, nombres únicos entre capas, tamaños de 1 a 64 y compatibilidad dimensional. | Tabla con entrada, neuronas, pesos declarados y esperados, origen y estado por capa. Los errores incluyen sugerencias. |
+| Generación · `codegen.py` | El transpilador recorre las capas del modelo validado. | Una definición `nn.Sequential` con un `nn.Linear` sin sesgo por capa. |
+
+Los nombres admiten letras ASCII, dígitos y guion bajo, y comienzan por letra o guion bajo. Las palabras se leen completas. Por ejemplo, `entrada3` es un solo identificador. Las palabras de NeuroLang también se admiten en posición de nombre. Si falta la entrada, la primera capa queda pendiente y las posteriores aún pueden comprobarse con las dimensiones conocidas.
+
+Los ocho archivos de `examples/` cubren una red con pesos explícitos, una con pesos inferidos, generación con nombre Python reservado y cinco errores de carácter, sintaxis, pesos, nombre duplicado o entrada duplicada.
+
+## Consola y pruebas
 
 ```powershell
+.\.venv\Scripts\python.exe -m neurocheck.cli examples/red_inferida.neuro --python
+.\.venv\Scripts\python.exe -m neurocheck.cli examples/error_sintaxis.neuro --tokens
+.\.venv\Scripts\python.exe -m neurocheck.cli examples/red_correcta.neuro --arbol
+.\.venv\Scripts\python.exe -m neurocheck.cli examples/red_python.neuro --json
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Con las dependencias de `requirements.txt`, pytest ejecuta las pruebas del compilador, el visualizador y el servidor. Para incluir las pruebas del editor en un navegador real, instala el proyecto en modo editable con los extras de pruebas y descarga Chromium.
+El CLI devuelve código de salida 1 cuando encuentra errores. Con `--python`, los diagnósticos van a la salida de error. El extra de navegador permite ejecutar también las pruebas de interacción.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[test,browser]"
@@ -85,71 +89,21 @@ Con las dependencias de `requirements.txt`, pytest ejecuta las pruebas del compi
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Las pruebas del editor verifican los cambios de tema, la navegación por teclado y las cargas de ejemplos que terminan fuera de orden. En Windows con Microsoft Edge instalado también puedes ejecutar la suite con `python -m pytest --browser-channel msedge` desde el entorno virtual. GitHub Actions ejecuta la suite con Chromium en Python 3.10 y 3.12.
+En Windows con Edge instalado, el comando equivalente es `python -m pytest --browser-channel msedge -q` dentro del entorno virtual. La configuración de GitHub Actions ejecuta Chromium en Python 3.10 y 3.12. Los resultados de la verificación local se detallan en el [reporte técnico](docs/entregables/REPORTE_TECNICO_NeuroCheck.md).
 
-## Estructura
+## Organización y alcance
 
-```text
-NeuroCheck/
-├── app.py                    # Servidor HTTP local y API /api/compile
-├── web/
-│   ├── index.html            # Estructura semántica de la interfaz
-│   ├── styles.css            # Temas y diseño (liquid glass)
-│   └── app.js                # Interactividad y visualización de resultados
-├── neurocheck/
-│   ├── grammar.lark          # Gramática de NeuroLang
-│   ├── compiler.py           # Lexer, parser, AST, semántica y diagnósticos
-│   ├── visualization.py      # Diagrama SVG claro y oscuro
-│   └── cli.py                # Ejecución por consola
-├── assets/                   # Imágenes, favicon y capturas
-├── examples/                 # Seis entradas de ejemplo
-├── tests/                    # Pruebas unitarias y HTTP
-├── docs/                     # Planteamiento, informe, guion y sustentación
-├── CHANGELOG.md
-├── requirements.txt
-├── INICIAR_WINDOWS.bat
-└── VERIFICAR_WINDOWS.bat
-```
+- `neurocheck/` contiene el compilador, los árboles, el generador de Python, el CLI y el diagrama SVG de la arquitectura neuronal.
+- `app.py` sirve los ejemplos, la gramática y el resultado JSON de `POST /api/compile`. Escucha en `127.0.0.1` por defecto.
+- `web/` contiene la página y los temas. `app.js` presenta los resultados, `editor.js` aplica colores y correcciones por posición, y `trees.js` dibuja los árboles SVG.
+- `tests/` cubre compilación, generación, visualización, API e interacciones en navegador. `assets/` conserva el fondo, el icono y las capturas.
+- `docs/entregables/` contiene el [reporte técnico en PDF](docs/entregables/Reporte_Tecnico_NeuroCheck.pdf) y la presentación de v1.2.0.
 
-## Arquitectura de ejecución
+El lenguaje describe la estructura y las dimensiones de capas densas secuenciales. Los valores numéricos de las matrices, las activaciones y el entrenamiento quedan fuera de su alcance. El diagrama neuronal resume las redes grandes para conservar la legibilidad. La traza registra aceptación por token. Las operaciones internas de desplazamiento y reducción quedan a cargo de Lark.
 
-`web/app.js` envía el texto a `POST /api/compile`. `app.py` llama a `compile_source()` y devuelve JSON con los tokens, los diagnósticos, el AST y la tabla de símbolos. Si la red es válida, se genera un diagrama SVG con `network_svg()`. La interfaz **no decide si un programa es válido**: esa responsabilidad sigue en `neurocheck/compiler.py`.
+## Referencias y créditos
 
-La aplicación sólo escucha en `127.0.0.1` por defecto; es una herramienta local, no un servicio desplegado públicamente.
-
-## Limitaciones y alcance
-
-- NeuroLang define redes con capas densas y cantidades de neuronas, no el conjunto de operaciones de un framework de ML.
-- No verifica valores numéricos de pesos, solamente las dimensiones declaradas.
-- El diagrama representa hasta seis neuronas por capa y resume redes grandes para favorecer la lectura.
-- No valida modelos PyTorch o TensorFlow, ni ejecuta inferencia o entrenamiento.
-
-## Publicar una actualización en GitHub
-
-Si ya has subido v1.1.0, reemplaza los archivos del proyecto **conservando la carpeta oculta `.git`** y revisa qué cambió antes de confirmar:
-
-```powershell
-git status
-git diff --stat
-.\.venv\Scripts\python.exe -m pytest -q
-git add -A
-git commit -m "feat(ui): rediseñar interfaz y unificar temas claro y oscuro"
-git push origin main
-```
-
-Si decides marcar la versión:
-
-```powershell
-git tag v1.2.0
-git push origin v1.2.0
-```
-
-Usa un mensaje que refleje los cambios reales y etiqueta la versión únicamente cuando la hayas revisado en tu computador.
-
-## Créditos y referencias
-
-- Motor léxico y sintáctico: [Lark](https://lark-parser.readthedocs.io/).
-- Las pruebas de interacción usan [Playwright para Python](https://playwright.dev/python/).
-- Diagrama: SVG generado localmente por código Python propio.
-- Imagen de fondo: **Alina Grubnyak**, fotografía compartida por el usuario, archivo de origen `alina-grubnyak-ZiQkhI7417A-unsplash.jpg` (Unsplash). Verifica las condiciones de uso aplicables al publicarla.
-- Documentación académica y otros recursos: consulta `docs/`.
+- Gramática, transformación del árbol y API interactiva. [Documentación de Lark](https://lark-parser.readthedocs.io/en/stable/classes.html#lark.parsers.lalr_interactive_parser.InteractiveParser.accepts)
+- Constructor lineal y convención de pesos. [Documentación de PyTorch](https://docs.pytorch.org/docs/stable/generated/torch.nn.Linear.html)
+- Pruebas de interfaz en navegador. [Playwright para Python](https://playwright.dev/python/)
+- Fotografía de fondo de Alina Grubnyak, proporcionada para el proyecto. Archivo de origen `alina-grubnyak-ZiQkhI7417A-unsplash.jpg` (Unsplash).

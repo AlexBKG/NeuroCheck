@@ -1,0 +1,6 @@
+# class es un nombre de NeuroLang. En Python se genera class_.
+red class {
+    entrada 2;
+    capa oculta: densa(3, pesos=[2,3]);
+    capa salida: densa(1);
+}

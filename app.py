@@ -15,7 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from neurocheck.compiler import compile_source
+from neurocheck import __version__
+from neurocheck.compiler import compile_source, grammar_source
 from neurocheck.visualization import network_svg
 
 ROOT = Path(__file__).resolve().parent
@@ -23,6 +24,8 @@ WEB = ROOT / "web"
 ASSETS = ROOT / "assets"
 EXAMPLES = {
     "Red correcta": "red_correcta.neuro",
+    "Dimensiones inferidas": "red_inferida.neuro",
+    "Python con nombre reservado": "red_python.neuro",
     "Error de pesos": "error_dimensiones.neuro",
     "Error de sintaxis": "error_sintaxis.neuro",
     "Error léxico": "error_lexico.neuro",
@@ -33,7 +36,7 @@ MAX_REQUEST_BYTES = 128 * 1024
 
 
 class NeuroCheckHandler(BaseHTTPRequestHandler):
-    server_version = "NeuroCheck/1.2"
+    server_version = f"NeuroCheck/{__version__}"
 
     def _send_bytes(self, body: bytes, *, status: HTTPStatus = HTTPStatus.OK,
                     mime: str = "application/octet-stream") -> None:
@@ -66,12 +69,14 @@ class NeuroCheckHandler(BaseHTTPRequestHandler):
         path = req.path
         if path in ("/", "/index.html"):
             return self._static(WEB, "index.html")
-        if path in ("/styles.css", "/app.js"):
+        if path in ("/styles.css", "/app.js", "/trees.js", "/editor.js"):
             return self._static(WEB, path.removeprefix("/"))
         if path.startswith("/assets/"):
             return self._static(ASSETS, path.removeprefix("/assets/"))
         if path == "/api/health":
-            return self._json({"status": "ok", "version": "1.2.0"})
+            return self._json({"status": "ok", "version": __version__})
+        if path == "/api/grammar":
+            return self._json({"grammar": grammar_source()})
         if path == "/api/examples":
             return self._json({"examples": list(EXAMPLES)})
         if path == "/api/example":
@@ -121,7 +126,7 @@ def main() -> None:
     args = cli.parse_args()
     try:
         with make_server(args.host, args.port) as httpd:
-            print(f"NeuroCheck v1.2.0 disponible en http://{args.host}:{httpd.server_port}")
+            print(f"NeuroCheck {__version__} disponible en http://{args.host}:{httpd.server_port}")
             print("Detén el servidor con Ctrl + C.")
             httpd.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:

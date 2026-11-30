@@ -1,6 +1,17 @@
 # Historial de cambios
 
-## Sin publicar
+## v1.3.0 — 30 de noviembre de 2026
+
+### Compilador e interfaz
+
+- El generador traduce cada capa del modelo validado a `nn.Linear` sin sesgo. La web permite ver, copiar y descargar Python. El CLI incorpora `--python`.
+- NeuroLang acepta omitir los pesos de una capa densa. La tabla distingue dimensiones declaradas e inferidas, muestra las esperadas y señala el estado de cada capa.
+- Los árboles de Lark y del AST se pueden recorrer en SVG y conservan sus vistas de texto y JSON. Seleccionar un nodo señala su línea en el editor.
+- El parser LALR registra cada token, su posición, los terminales admitidos y el resultado. La interfaz permite avanzar y retroceder y consultar la gramática utilizada por Lark.
+- El editor incorpora numeración de líneas, resaltado de sintaxis y navegación a los diagnósticos. En E201 se pueden corregir los literales discrepantes de una sola declaración.
+- Se añadieron dos ejemplos, pruebas de compilador y navegador, capturas de ambos temas y una actualización del reporte técnico. Las 65 pruebas pasaron en Windows con Edge.
+
+### Correcciones previas
 
 - Se corrigieron el descubrimiento del paquete para la instalación editable y las cadenas del visualizador SVG que impedían arrancar la web con Python 3.10 y 3.11.
 - El parser recibe los tokens de la tabla léxica. Los identificadores con prefijo de palabra clave se reconocen completos y los tokens anteriores a un error léxico siguen disponibles.

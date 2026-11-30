@@ -1,4 +1,4 @@
-/* NeuroCheck v1.2.0 — UI independiente del compilador Python. */
+/* Interfaz de NeuroCheck. El servidor ejecuta las fases del compilador. */
 'use strict';
 
 const $ = (selector) => document.querySelector(selector);
@@ -11,10 +11,21 @@ const phaseContent = $('#phase-content');
 const diagramContainer = $('#diagram-container');
 
 let currentResult = null;
+let compiledSource = null;
 let currentPhase = 'tokens';
+let traceIndex = 0;
 let editorRevision = 0;
 let loadingExample = false;
 let typingTimer;
+
+const phaseDescriptions = {
+  tokens: 'El editor aporta el código fuente. El lexer lo separa en tokens con tipo, valor, línea y columna.',
+  trace: 'El parser LALR recibe los tokens en orden. Cada paso muestra los terminales que admitía y el resultado de procesar el token. $END representa el fin del archivo.',
+  tree: 'El parser reconoce las producciones y construye este árbol de Lark. Algunas reglas se simplifican y parte de la puntuación se omite.',
+  ast: 'El transformador toma el árbol de Lark y conserva en el árbol de sintaxis abstracta (AST) la red, las declaraciones y sus valores para el análisis semántico.',
+  symbols: 'La semántica recorre el AST. Cada capa recibe tantas entradas como neuronas tenga la anterior. Se comprueban los pesos declarados o se infiere su forma. El estado se refiere a esa capa.',
+  python: 'En la generación de código, NeuroCheck actúa como transpilador de NeuroLang a Python. El generador recibe el modelo validado y emite una capa lineal de PyTorch por cada capa densa.'
+};
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -40,7 +51,12 @@ function showBusy() {
 }
 
 function renderResult(result) {
+  if (compiledSource !== editor.value) {
+    const steps = result.parser_steps;
+    traceIndex = steps.length && !steps[steps.length - 1].accepted ? steps.length - 1 : 0;
+  }
   currentResult = result;
+  compiledSource = editor.value;
   $('#token-count').textContent = result.tokens?.length ?? 0;
   $('#error-count').textContent = result.diagnostics?.length ?? 0;
   $('#layer-count').textContent = result.model?.layers?.length ??
@@ -59,12 +75,38 @@ function renderResult(result) {
     : '';
 
   const diagnostics = result.diagnostics || [];
-  $('#diagnostics').innerHTML = diagnostics.map(d => `
-      <div class="diagnostic">
-        <strong>${escapeHtml(d.code)} · ${d.line ? `Línea ${Number(d.line)}` : 'Configuración'}</strong>
-        <span>${escapeHtml(d.message)}</span>
-        ${d.suggestion ? `<small>Recomendación: ${escapeHtml(d.suggestion)}</small>` : ''}
-      </div>`).join('');
+  paintSource(editor.value, diagnostics);
+  const list = $('#diagnostics');
+  list.replaceChildren();
+  for (const d of diagnostics) {
+    const card = document.createElement('div');
+    card.className = 'diagnostic';
+    const title = d.line ? document.createElement('button') : document.createElement('strong');
+    title.textContent = d.code + ' · ' + d.category + (d.line ? ' · Línea ' + d.line + ', columna ' + d.column : ' · Configuración');
+    if (d.line) {
+      title.className = 'diagnostic-link';
+      title.onclick = () => markSource(d.line, d.column, true);
+    }
+    card.append(title, document.createTextNode(d.message));
+    if (d.expected) {
+      const values = document.createElement('small');
+      values.textContent = 'Encontrado: ' + d.declared + ' · Esperado: ' + d.expected;
+      card.append(values);
+    }
+    const hint = document.createElement('small');
+    hint.textContent = d.suggestion;
+    card.append(hint);
+    if (d.edits.length) {
+      const fix = document.createElement('button');
+      fix.className = 'secondary-button';
+      fix.textContent = 'Corregir pesos';
+      fix.onclick = () => {
+        if (result === currentResult && editor.value === compiledSource) applyWeightEdits(editor, d.edits);
+      };
+      card.append(fix);
+    }
+    list.append(card);
+  }
   renderPhase();
   renderArchitecture();
 }
@@ -80,6 +122,8 @@ function renderFailure(message) {
   $('#model-summary').textContent = '';
   $('#diagnostics').textContent = '';
   currentResult = null;
+  compiledSource = null;
+  paintSource(editor.value);
   renderPhase();
   renderArchitecture();
 }
@@ -108,8 +152,21 @@ async function compileNow() {
 function scheduleCompile() {
   ++editorRevision;
   loadingExample = false;
+  clearSourceResults();
   clearTimeout(typingTimer);
   typingTimer = setTimeout(compileNow, 240);
+}
+
+function clearSourceResults() {
+  currentResult = null;
+  compiledSource = null;
+  paintSource(editor.value);
+  $('#model-summary').textContent = '';
+  $('#diagnostics').textContent = '';
+  for (const id of ['#token-count', '#error-count', '#layer-count']) $(id).textContent = '—';
+  showBusy();
+  renderPhase();
+  renderArchitecture();
 }
 
 function renderTable(rows, columns) {
@@ -120,27 +177,111 @@ function renderTable(rows, columns) {
   ).join('')}</tbody></table></div>`;
 }
 
+function markSource(line, column, focus = false) {
+  if (!line || editor.value !== compiledSource) return;
+  const offset = sourceOffset(editor.value, line, column);
+  if (offset < 0) return;
+  if (focus) {
+    const end = editor.value.indexOf('\n', offset);
+    editor.focus();
+    editor.setSelectionRange(offset, end < 0 ? editor.value.length : end);
+  }
+  if (focus || document.activeElement !== editor) {
+    editor.scrollTop = Math.max(0, (line - 2) * parseFloat(getComputedStyle(editor).lineHeight));
+  }
+  paintSource(editor.value, currentResult.diagnostics, line);
+}
+
+function renderTrace(data) {
+  const steps = data.parser_steps;
+  if (!steps.length) {
+    phaseContent.innerHTML = '<p class="empty-state">El análisis se detuvo en la fase léxica, antes de alimentar el parser.</p>';
+    return;
+  }
+  phaseContent.innerHTML = '<div class="trace-panel"><div class="phase-actions">' +
+    '<button class="secondary-button" id="trace-back">Anterior</button><button class="secondary-button" id="trace-next">Siguiente</button>' +
+    '<span id="trace-count"></span></div><progress id="trace-progress" aria-label="Progreso sobre los tokens y el fin de archivo"></progress>' +
+    '<div id="trace-current" aria-live="polite"></div></div>';
+  const back = $('#trace-back'), next = $('#trace-next');
+  function show() {
+    const step = steps[traceIndex];
+    back.disabled = traceIndex === 0;
+    next.disabled = traceIndex === steps.length - 1;
+    $('#trace-count').textContent = 'Paso ' + (traceIndex + 1) + ' de ' + steps.length + ' registrados';
+    const progress = $('#trace-progress');
+    progress.max = data.tokens.length + 1;
+    progress.value = traceIndex + 1;
+    $('#trace-current').innerHTML = '<strong class="trace-outcome ' + (step.accepted ? 'accepted' : 'rejected') + '">' +
+      (step.accepted ? 'Aceptado' : 'Rechazado') + '</strong> <code>' + escapeHtml(step.value || 'fin de archivo') +
+      '</code> · ' + escapeHtml(step.type) + ' · Línea ' + step.line + ', columna ' + step.column +
+      '<p>Terminales admitidos antes de este paso</p><div class="terminal-list">' +
+      step.expected.map(t => '<code>' + escapeHtml(t) + '</code>').join('') + '</div>';
+    markSource(step.line, step.column);
+  }
+  back.onclick = () => { traceIndex--; show(); };
+  next.onclick = () => { traceIndex++; show(); };
+  show();
+}
+
 function renderPhase() {
+  $('#phase-description').textContent = phaseDescriptions[currentPhase];
   const data = currentResult;
+  if (currentPhase === 'python') {
+    phaseContent.replaceChildren();
+    if (!data?.python_code) {
+      phaseContent.insertAdjacentHTML('beforeend', '<p class="empty-state">Compila una red válida para obtener su código Python.</p>');
+      return;
+    }
+    phaseContent.insertAdjacentHTML('beforeend',
+      '<div class="phase-actions"><button class="secondary-button" id="copy-python">Copiar código</button>' +
+      '<button class="secondary-button" id="download-python">Descargar .py</button><span id="copy-status" role="status"></span></div>' +
+      '<pre class="code-output" id="python-output"></pre><p class="phase-note">NeuroLang usa [entradas, neuronas]. PyTorch guarda una fila por neurona de salida y calcula x · Wᵀ. Por eso el peso interno tiene forma [neuronas, entradas].</p>');
+    $('#python-output').textContent = data.python_code;
+    $('#download-python').onclick = () => downloadText(data.python_code, 'modelo.py');
+    $('#copy-python').onclick = async () => {
+      const status = $('#copy-status');
+      try {
+        await navigator.clipboard.writeText(data.python_code);
+        status.textContent = 'Código copiado.';
+      } catch {
+        const output = $('#python-output');
+        if (!output) return;
+        const range = document.createRange();
+        range.selectNodeContents(output);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = 'Código seleccionado. Usa el atajo de copiar.';
+      }
+    };
+    return;
+  }
   if (!data) { phaseContent.innerHTML = '<p class="empty-state">El resultado aparecerá aquí cuando se compile el programa.</p>'; return; }
   if (currentPhase === 'tokens') {
     phaseContent.innerHTML = renderTable(data.tokens || [], [
       {key:'tipo',label:'Tipo'}, {key:'valor',label:'Valor'},
       {key:'linea',label:'Línea'}, {key:'columna',label:'Columna'}
     ]);
-  } else if (currentPhase === 'tree') {
-    phaseContent.innerHTML = data.parse_tree
-      ? `<pre class="code-output">${escapeHtml(data.parse_tree)}</pre>`
-      : '<p class="empty-state">El árbol sintáctico se genera al superar la fase de sintaxis.</p>';
-  } else if (currentPhase === 'ast') {
-    phaseContent.innerHTML = data.ast && Object.keys(data.ast).length
-      ? `<pre class="code-output">${escapeHtml(JSON.stringify(data.ast, null, 2))}</pre>`
-      : '<p class="empty-state">Aún no existe un AST válido.</p>';
+  } else if (currentPhase === 'trace') {
+    renderTrace(data);
+  } else if (currentPhase === 'tree' || currentPhase === 'ast') {
+    const syntax = currentPhase === 'tree';
+    const graph = syntax ? data.syntax_graph : data.ast_graph;
+    if (!graph) {
+      phaseContent.innerHTML = '<p class="empty-state">El árbol estará disponible al completar el análisis sintáctico.</p>';
+      return;
+    }
+    phaseContent.innerHTML = '<div class="tree-view"></div><details class="tree-raw"><summary>' +
+      (syntax ? 'Ver árbol en texto' : 'Ver AST en JSON') + '</summary><pre class="code-output"></pre></details>';
+    renderTree(phaseContent.querySelector('.tree-view'), graph, markSource);
+    phaseContent.querySelector('pre').textContent = syntax ? data.parse_tree : JSON.stringify(data.ast, null, 2);
   } else if (currentPhase === 'symbols') {
-    phaseContent.innerHTML = renderTable(data.symbols || [], [
+    phaseContent.innerHTML = renderTable((data.symbols || []).map(row => ({
+      ...row, 'pesos declarados': row['pesos declarados'] ?? '—'
+    })), [
       {key:'capa',label:'Capa'}, {key:'entradas',label:'Entradas'},
       {key:'neuronas',label:'Neuronas'}, {key:'pesos declarados',label:'Pesos declarados'},
-      {key:'pesos esperados',label:'Pesos esperados'}
+      {key:'pesos esperados',label:'Pesos esperados'}, {key:'origen',label:'Origen'}, {key:'estado',label:'Estado'}
     ]);
   }
 }
@@ -167,13 +308,14 @@ async function loadExample(name) {
   const revision = ++editorRevision;
   clearTimeout(typingTimer);
   loadingExample = true;
-  showBusy();
+  clearSourceResults();
   try {
     const response = await fetch('/api/example?name=' + encodeURIComponent(name));
     if (!response.ok) throw new Error('No se pudo cargar el ejemplo.');
     const data = await response.json();
     if (revision !== editorRevision) return;
     editor.value = data.source;
+    paintSource(editor.value);
   } catch (error) {
     if (revision === editorRevision) {
       loadingExample = false;
@@ -185,12 +327,12 @@ async function loadExample(name) {
   await compileNow();
 }
 
-function downloadEditor() {
-  const blob = new Blob([editor.value], {type:'text/plain;charset=utf-8'});
+function downloadText(text, filename) {
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'mi_red.neuro';
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -216,6 +358,7 @@ async function initialize() {
 }
 
 editor.addEventListener('input', scheduleCompile);
+editor.addEventListener('scroll', syncSourceScroll);
 editor.addEventListener('keydown', event => {
   if (event.isComposing) return;
   if (event.key === 'Escape') {
@@ -231,7 +374,20 @@ editor.addEventListener('keydown', event => {
   }
 });
 exampleSelect.addEventListener('change', event => loadExample(event.target.value));
-$('#download-btn').addEventListener('click', downloadEditor);
+$('#download-btn').addEventListener('click', () => downloadText(editor.value, 'mi_red.neuro'));
+$('#grammar-panel').addEventListener('toggle', async event => {
+  const code = $('#grammar-source');
+  if (!event.target.open || code.dataset.loaded) return;
+  code.textContent = 'Cargando la gramática…';
+  try {
+    const response = await fetch('/api/grammar');
+    if (!response.ok) throw new Error();
+    code.textContent = (await response.json()).grammar;
+    code.dataset.loaded = 'true';
+  } catch {
+    code.textContent = 'No se pudo cargar la gramática. Vuelve a abrir este panel para reintentar.';
+  }
+});
 lightButton.addEventListener('click', () => setTheme('light'));
 darkButton.addEventListener('click', () => setTheme('dark'));
 
@@ -253,7 +409,7 @@ for (const tab of document.querySelectorAll('[data-phase]')) {
     for (const button of document.querySelectorAll('[data-phase]')) {
       const active = button.dataset.phase === currentPhase;
       button.classList.toggle('active', active);
-      button.setAttribute('aria-selected', String(active));
+      button.setAttribute('aria-pressed', String(active));
     }
     renderPhase();
   });

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neurocheck-educativo"
-version = "1.2.0"
-description = "Analizador lexico, sintactico y semantico de un DSL para redes neuronales"
+version = "1.3.0"
+description = "Compilador educativo de NeuroLang con generación de Python para PyTorch"
 requires-python = ">=3.10"
 dependencies = ["lark>=1.1,<2"]
 

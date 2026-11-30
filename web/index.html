@@ -8,6 +8,8 @@
   <title>NeuroCheck | Compilador NeuroLang</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
+  <script defer src="/trees.js"></script>
+  <script defer src="/editor.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -50,7 +52,7 @@
     </div>
 
     <div class="sidebar-bottom">
-      <span class="version-tag">NeuroLang · v1.2.0</span>
+      <span class="version-tag">NeuroLang · v1.3.0</span>
       <span class="sidebar-footnote">Proyecto académico de Compiladores</span>
     </div>
   </aside>
@@ -85,7 +87,13 @@
               <span class="card-small-tag">.neuro</span>
             </header>
             <label class="sr-only" for="source-editor">Código NeuroLang</label>
-            <textarea id="source-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor de código NeuroLang" aria-describedby="editor-shortcuts"></textarea>
+            <div class="source-frame">
+              <div class="gutter" aria-hidden="true"><div id="line-numbers"></div></div>
+              <div class="source-stack">
+                <pre id="source-highlight" aria-hidden="true"><code id="source-colors"></code></pre>
+                <textarea id="source-editor" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor de código NeuroLang" aria-describedby="editor-shortcuts"></textarea>
+              </div>
+            </div>
             <p id="editor-shortcuts">Tab inserta cuatro espacios. Esc pasa a Descargar. Mayús+Tab vuelve al control anterior.</p>
             <div class="editor-actions">
               <span class="status-caption"><span class="live-dot"></span>Análisis automático</span>
@@ -119,26 +127,36 @@
       <section class="details-card glass" aria-label="Resultados detallados">
         <div class="details-top">
           <div><div class="section-number">03 / EXPLORAR RESULTADOS</div><h2>Dentro del compilador</h2></div>
-          <span class="details-subtitle">Del código fuente a una red validada</span>
+          <span class="details-subtitle">Del código fuente al programa Python</span>
         </div>
         <div class="tabbar" role="tablist" aria-label="Resultados">
           <button type="button" class="tab active" role="tab" id="tab-phases" aria-controls="panel-phases" aria-selected="true" data-tab="phases">Fases del compilador</button>
           <button type="button" class="tab" role="tab" id="tab-architecture" aria-controls="panel-architecture" aria-selected="false" data-tab="architecture">Arquitectura neuronal</button>
         </div>
         <div id="panel-phases" class="tab-panel" role="tabpanel" aria-labelledby="tab-phases">
-          <div class="sub-tabbar" role="tablist" aria-label="Fases del compilador">
-            <button type="button" class="sub-tab active" data-phase="tokens" aria-selected="true">Tokens</button>
-            <button type="button" class="sub-tab" data-phase="tree" aria-selected="false">Árbol sintáctico</button>
-            <button type="button" class="sub-tab" data-phase="ast" aria-selected="false">AST</button>
-            <button type="button" class="sub-tab" data-phase="symbols" aria-selected="false">Tabla de símbolos</button>
+          <p class="phase-flow">Código fuente → Análisis léxico → Análisis sintáctico → AST → Análisis semántico → Generación de código</p>
+          <div class="sub-tabbar" role="group" aria-label="Fases del compilador">
+            <button type="button" class="sub-tab active" data-phase="tokens" aria-pressed="true">Tokens</button>
+            <button type="button" class="sub-tab" data-phase="trace" aria-pressed="false">Pasos del parser</button>
+            <button type="button" class="sub-tab" data-phase="tree" aria-pressed="false">Árbol sintáctico</button>
+            <button type="button" class="sub-tab" data-phase="ast" aria-pressed="false">AST</button>
+            <button type="button" class="sub-tab" data-phase="symbols" aria-pressed="false">Tabla de símbolos</button>
+            <button type="button" class="sub-tab" data-phase="python" aria-pressed="false">Código Python</button>
           </div>
-          <div id="phase-content" class="phase-content" aria-live="polite"></div>
+          <p id="phase-description" class="phase-note"></p>
+          <div id="phase-content" class="phase-content"></div>
         </div>
         <div id="panel-architecture" class="tab-panel" role="tabpanel" aria-labelledby="tab-architecture" hidden>
           <div id="diagram-container" class="diagram-container"></div>
           <p id="diagram-note" class="diagram-note"></p>
           <div id="layer-table" class="layer-table"></div>
         </div>
+        <details class="grammar" id="grammar-panel">
+          <summary>Gramática de NeuroLang</summary>
+          <p>Las producciones de la izquierda son reglas o no terminales. A la derecha se combinan reglas y terminales. Por ejemplo, <code>start</code> reconoce la red y <code>statement</code> reconoce cada declaración.</p>
+          <p><code>NAME</code> admite letras ASCII, dígitos y guion bajo, con una letra o guion bajo al inicio. <code>INT</code> reconoce enteros sin signo. Las palabras entre comillas, como <code>red</code> o <code>densa</code>, se reconocen completas. <code>%ignore</code> descarta espacios, saltos de línea y comentarios desde <code>#</code>.</p>
+          <pre class="code-output" id="grammar-source"></pre>
+        </details>
       </section>
     </div>
   </main>

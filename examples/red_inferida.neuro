@@ -1,0 +1,6 @@
+# Las salidas de una capa son las entradas de la siguiente.
+red MiRed {
+    entrada 3;
+    capa oculta: densa(4);
+    capa salida: densa(2);
+}

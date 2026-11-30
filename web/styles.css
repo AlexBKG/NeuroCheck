@@ -1,13 +1,13 @@
-/* NeuroCheck · Interfaz 1.2.0
+/* NeuroCheck · Interfaz
    Un sistema de diseño coherente: todos los componentes comparten variables
    de color. No depende de CSS interno ni del tema de un framework. */
 :root {
   color-scheme: light;
   --page: #e9eae7;
   --ink: #23312f;
-  --muted: #5e706b;
-  --dimmed: #6f7b77;
-  --accent: #ac654d;
+  --muted: #52625e;
+  --dimmed: #53625d;
+  --accent: #92503b;
   --accent-strong: #874a38;
   --accent-low: rgba(179, 110, 85, .12);
   --line: rgba(61, 83, 77, .17);
@@ -31,7 +31,6 @@
   --bg-file: url('/assets/network-background.jpg');
   --bg-layer: linear-gradient(90deg, rgba(234,232,228,.22), rgba(233,232,228,.52) 70%), linear-gradient(180deg, rgba(45,45,45,.10) 0%, transparent 30%, rgba(233,233,230,.53) 80%, #e9eae7 100%);
   --pill-fill: rgba(255, 252, 248, .71);
-  --tab-active: #8b493a;
   --tab-active: #864f3f;
 }
 html[data-theme="dark"] {
@@ -132,6 +131,25 @@ h2 { margin:6px 0 0; font-size:22px; font-weight:725; line-height:1.25; letter-s
 #source-editor { display:block; width:100%; height:287px; min-height:240px; padding:19px 20px; resize:vertical; border:1px solid var(--line); background:var(--code); color:var(--code-text); caret-color:var(--accent); font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:13.8px; line-height:1.75; letter-spacing:-.015em; border-radius:16px; outline:none; box-shadow:inset 0 2px 7px rgba(0,0,0,.022); white-space:pre; tab-size:4; }
 #source-editor:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-low); }
 #editor-shortcuts { margin:8px 0 0; color:var(--muted); font-size:12px; }
+.source-frame { display:grid; grid-template-columns:var(--gutter-width,3ch) minmax(0,1fr); border:1px solid var(--line); background:var(--code); border-radius:16px; overflow:hidden; }
+.source-frame:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-low); }
+.source-stack, .gutter { position:relative; min-width:0; }
+.gutter { overflow:hidden; color:var(--muted); background:var(--soft); border-right:1px solid var(--line); }
+#source-highlight, #line-numbers { position:absolute; inset:0; margin:0; overflow:hidden; pointer-events:none; }
+#source-colors, #line-numbers, .source-frame #source-editor { font:13.8px/1.75 "Cascadia Code",Consolas,"Courier New",monospace; letter-spacing:-.015em; tab-size:4; white-space:pre; }
+#source-colors { display:block; padding:17px 12px; min-width:max-content; color:var(--code-text); }
+#line-numbers { overflow:visible; padding:17px 0; text-align:center; }
+.source-line { display:block; min-height:1.75em; }
+.source-frame #source-editor { position:relative; padding:17px 12px; background:transparent; border:0; border-radius:0; box-shadow:none; }
+.colored #source-editor { color:transparent; caret-color:var(--ink); }
+.colored #source-editor::selection { color:transparent; background:var(--accent-low); }
+.hl-keyword { color:var(--accent-strong); }
+.hl-name { color:var(--syntax-name); }
+.hl-int { color:var(--success-ink); }
+.hl-comment { color:var(--muted); }
+.error-line { background:var(--danger-bg); box-shadow:inset 2px 0 var(--danger-ink); }
+.selected-line { background:var(--accent-low); box-shadow:inset 2px 0 var(--accent-strong); }
+@media (forced-colors:active) { .colored #source-editor { color:CanvasText; background:Canvas; } }
 .editor-actions { display:flex; align-items:center; gap:12px; justify-content:space-between; margin-top:16px; }
 .status-caption { display:flex; align-items:center; gap:8px; color:var(--dimmed); font-size:12px; }
 .live-dot { height:7px; width:7px; background:#4b9c77; border-radius:50%; }
@@ -154,6 +172,8 @@ h2 { margin:6px 0 0; font-size:22px; font-weight:725; line-height:1.25; letter-s
 .diagnostics { margin-top:8px; display:flex; flex-direction:column; gap:8px; }
 .diagnostic { border:1px solid var(--danger-border); border-radius:13px; background:var(--danger-bg); padding:11px 12px; font-size:12px; color:var(--danger-ink); line-height:1.55; }
 .diagnostic strong { display:block; margin-bottom:2px; }
+.diagnostic-link { display:block; text-align:left; background:none; color:inherit; font-weight:700; border:0; padding:0; text-decoration:underline; text-underline-offset:2px; }
+.diagnostic .secondary-button { margin-top:8px; }
 .diagnostic small { display:block; margin-top:6px; font-size:11.5px; opacity:.95; }
 
 .details-card { margin-top:24px; border-radius:26px; padding:26px; }
@@ -181,6 +201,37 @@ h2 { margin:6px 0 0; font-size:22px; font-weight:725; line-height:1.25; letter-s
 .diagram-container svg { display:block; width:100%; height:auto; max-height:430px; }
 .diagram-note { color:var(--muted); font-size:12px; line-height:1.7; margin:12px 0 18px; }
 .layer-table { margin:0 0 2px; }
+.phase-note, .node-detail, #copy-status { color:var(--muted); font-size:13px; line-height:1.6; }
+.phase-actions, .tree-key { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.phase-flow { color:var(--muted); font-size:12px; line-height:1.65; margin:20px 0 8px; }
+.phase-flow + .sub-tabbar { margin-top:10px; }
+.grammar { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
+.grammar p, .trace-panel { font-size:13px; color:var(--muted); line-height:1.65; }
+.trace-panel { padding:17px; border:1px solid var(--line); border-radius:15px; background:var(--code); }
+.trace-panel progress { width:100%; height:8px; margin:14px 0; accent-color:var(--accent-strong); }
+.trace-panel p { margin:12px 0 5px; }
+.trace-outcome, .terminal-list code { display:inline-block; padding:3px 8px; border-radius:6px; }
+.trace-outcome.accepted { background:var(--success-bg); color:var(--success-ink); }
+.trace-outcome.rejected { background:var(--danger-bg); color:var(--danger-ink); }
+.terminal-list { display:flex; flex-wrap:wrap; gap:6px; }
+.terminal-list code { background:var(--soft); border:1px solid var(--line); color:var(--ink); }
+.secondary-button:disabled { cursor:default; color:var(--muted); border-style:dashed; }
+.tree-viewport { max-height:365px; overflow:auto; border:1px solid var(--line); border-radius:15px; background:var(--code); }
+.tree-viewport svg { display:block; }
+.tree-viewport path { fill:none; stroke:var(--muted); stroke-width:1.4; }
+.tree-key { margin-bottom:9px; color:var(--muted); font-size:12px; }
+.tree-key span { display:inline-flex; align-items:center; gap:5px; }
+.tree-key span::before { content:""; width:10px; height:10px; border-radius:3px; background:var(--node-ink); }
+.tree-view .rule { --node-ink:var(--accent-strong); --node-fill:var(--accent-low); }
+.tree-view .identifier { --node-ink:var(--syntax-name); --node-fill:var(--soft); }
+.tree-view .value { --node-ink:var(--success-ink); --node-fill:var(--success-bg); }
+.tree-node { cursor:pointer; }
+.tree-node rect { fill:var(--node-fill); stroke:var(--node-ink); }
+.tree-node text { fill:var(--node-ink); font:600 12px Consolas,monospace; }
+.tree-node[aria-pressed="true"] rect, .tree-node:focus-visible rect { stroke-width:3px; }
+.tree-raw summary, .grammar summary { cursor:pointer; color:var(--ink); font-size:13px; font-weight:650; }
+:root { --syntax-name:#285a85; }
+html[data-theme="dark"] { --syntax-name:#a5d2ff; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; white-space:nowrap; }
 
 @media (max-width:1180px) {
