@@ -107,3 +107,12 @@ El lenguaje describe la estructura y las dimensiones de capas densas secuenciale
 - Constructor lineal y convención de pesos. [Documentación de PyTorch](https://docs.pytorch.org/docs/stable/generated/torch.nn.Linear.html)
 - Pruebas de interfaz en navegador. [Playwright para Python](https://playwright.dev/python/)
 - Fotografía de fondo de Alina Grubnyak, proporcionada para el proyecto. Archivo de origen `alina-grubnyak-ZiQkhI7417A-unsplash.jpg` (Unsplash).
+
+## Video de demostración
+
+[Ver video del proyecto]((https://youtu.be/pu_h7OPTy3E))
+
+## Reporte técnico
+
+- [Reporte técnico en PDF](docs/entregables/Reporte_Tecnico_NeuroCheck.pdf)
+- [Reporte técnico en Markdown](docs/entregables/REPORTE_TECNICO_NeuroCheck.md)
