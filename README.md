@@ -110,7 +110,7 @@ El lenguaje describe la estructura y las dimensiones de capas densas secuenciale
 
 ## Video de demostración
 
-[Ver video del proyecto]((https://youtu.be/pu_h7OPTy3E))
+[Ver video del proyecto](https://youtu.be/pu_h7OPTy3E)
 
 ## Reporte técnico
 
