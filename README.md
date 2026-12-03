@@ -24,15 +24,6 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-## Recorrido para la sustentación
-
-1. Elige **Dimensiones inferidas** en la barra lateral. La entrada tiene tres valores, la capa oculta tiene cuatro neuronas y la salida tiene dos.
-2. Abre **Pasos del parser**. Avanza desde `red` hasta el marcador de fin de archivo `$END`. Cambia al ejemplo **Error de sintaxis** para ver el rechazo de `capa` cuando se esperaba el punto y coma de la instrucción anterior.
-3. En **Árbol sintáctico** o **AST**, selecciona un identificador para ver su posición y señalar su línea en el editor. Los desplegables conservan el árbol en texto y el AST en JSON. **Gramática de NeuroLang** muestra el mismo archivo que carga Lark.
-4. Vuelve a **Dimensiones inferidas**. En **Tabla de símbolos** verás los pesos esperados `[3,4]` y `[4,2]`. En **Código Python** puedes ver, copiar y descargar `modelo.py`.
-5. Elige **Error de pesos**. Selecciona **E201** para ir a la línea incorrecta. **Corregir pesos** modifica únicamente los literales discrepantes y vuelve a analizar el texto.
-
-La compilación se actualiza al editar. `Tab` inserta cuatro espacios, `Mayús+Tab` retrocede al control anterior, `Esc` lleva el foco a la descarga del fuente y `Ctrl+Intro` recompila. La pestaña **Arquitectura neuronal** muestra el modelo validado. Los controles de sol y luna conservan el tema elegido en el navegador.
 
 ## NeuroLang y Python generado
 
